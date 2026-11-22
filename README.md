@@ -4,8 +4,7 @@ An interactive, web-based random name selection application designed for classro
 
 ## Live Demo
 
-* Primary Demo: [picker.allyit.tech](https://picker.allyit.tech/)
-* Secondary Demo: [picker.calebspring.com](https://picker.calebspring.com/)
+* Demo: [picker.calebspring.com](https://picker.calebspring.com/)
 
 ## Features
 
