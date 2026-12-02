@@ -1,4 +1,4 @@
-const CACHE_NAME = 'random-picker-v3';
+const CACHE_NAME = 'random-picker-v4';
 const ASSETS = [
   './',
   './index.html',
