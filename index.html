@@ -41,7 +41,8 @@
             justify-content: center;
             align-items: center;
             height: 100vh;
-            width: 100vw;
+            height: 100dvh;
+            width: 100%;
             overflow: hidden;
             padding: 10px;
             box-sizing: border-box;
@@ -95,8 +96,13 @@
             margin-top: -5px;
         }
         @media (max-width: 768px) {
+            body { padding: 0; align-items: stretch; }
+            .container { border-radius: 0; }
             .sidebar {
                 position: absolute;
+                width: min(300px, 100%);
+                min-width: min(300px, 100%);
+                padding: 1rem;
                 left: 0;
                 top: 0;
                 bottom: 0;
@@ -111,6 +117,11 @@
             .mobile-close-btn {
                 display: block;
             }
+            .wheel-box { padding: 4rem 0.75rem 1rem; }
+            .controls-row { top: 8px; left: 8px; }
+            #spinBtn { width: 72px; height: 72px; }
+            #winnerOverlay { width: 100%; padding: 0 12px; box-sizing: border-box; }
+            #winnerItem { max-width: 100%; padding: 16px 24px; overflow-wrap: anywhere; }
         }
         .sidebar-header { flex-shrink: 0; }
         .header-title-row {
@@ -155,6 +166,9 @@
             padding: 10px;
             border-bottom: 1px solid var(--sidebar-border);
         }
+        .list-item > span { min-width: 0; overflow-wrap: anywhere; }
+        .list-item > button { min-width: 44px; min-height: 44px; }
+        .list-item input[type="checkbox"] { width: 22px; height: 22px; vertical-align: middle; }
         .sidebar-footer {
             flex-shrink: 0;
             padding-top: 10px;
@@ -220,6 +234,7 @@
             position: relative;
             width: 100%;
             max-width: min(500px, 60vh);
+            max-width: min(500px, 60dvh);
             aspect-ratio: 1 / 1;
             flex-shrink: 0;
             margin: auto 0;
@@ -538,18 +553,45 @@
 
     function render() {
         const listUI = document.getElementById('uiList');
-        listUI.innerHTML = '';
+        listUI.replaceChildren();
         masterList.forEach((entry, i) => {
             const isPicked = pickedIds.has(entry.id);
-            const pickedBadge = isPicked ? ' <small style="color: var(--success); font-weight: bold;">(Picked)</small>' : '';
-            listUI.innerHTML += `
-                <div class="list-item">
-                    <span>
-                        <input type="checkbox" ${entry.active ? 'checked' : ''} onchange="toggleActive(${i})">
-                        <span style="text-decoration: ${entry.active ? 'none' : 'line-through'}; margin-left: 8px;">${entry.text}</span>${pickedBadge}
-                    </span>
-                    <button style="border:none; background:none; color:var(--error); font-size: 1.2rem; cursor:pointer;" onclick="remove(${i})">&times;</button>
-                </div>`;
+            const row = document.createElement('div');
+            row.className = 'list-item';
+
+            const details = document.createElement('span');
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = entry.active;
+            checkbox.onchange = () => toggleActive(i);
+
+            const itemText = document.createElement('span');
+            itemText.style.textDecoration = entry.active ? 'none' : 'line-through';
+            itemText.style.marginLeft = '8px';
+            itemText.textContent = entry.text;
+            details.append(checkbox, itemText);
+
+            if (isPicked) {
+                const pickedBadge = document.createElement('small');
+                pickedBadge.style.color = 'var(--success)';
+                pickedBadge.style.fontWeight = 'bold';
+                pickedBadge.textContent = ' (Picked)';
+                details.appendChild(pickedBadge);
+            }
+
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.style.border = 'none';
+            removeButton.style.background = 'none';
+            removeButton.style.color = 'var(--error)';
+            removeButton.style.fontSize = '1.2rem';
+            removeButton.style.cursor = 'pointer';
+            removeButton.textContent = '×';
+            removeButton.setAttribute('aria-label', 'Remove item');
+            removeButton.onclick = () => remove(i);
+
+            row.append(details, removeButton);
+            listUI.appendChild(row);
         });
         localStorage.setItem('picker_final_v15', JSON.stringify(masterList));
         savePickedIds();
