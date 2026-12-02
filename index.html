@@ -441,8 +441,16 @@
         document.getElementById('installBtn').style.display = 'none';
     }
 
+    function fitCanvasWrapper() {
+        const wrapper = document.querySelector('.canvas-wrapper');
+        if (!wrapper) return;
+        const size = wrapper.getBoundingClientRect().width;
+        if (size > 0) wrapper.style.height = size + 'px';
+    }
+
     function init() {
         if (isDarkMode) document.body.classList.add('dark-mode');
+        fitCanvasWrapper();
         render();
         resetSidebarTimer();
     }
@@ -689,7 +697,14 @@
     }
 
     init();
-    window.addEventListener('resize', draw);
+    const canvasWrapper = document.querySelector('.canvas-wrapper');
+    if ('ResizeObserver' in window) {
+        new ResizeObserver(fitCanvasWrapper).observe(canvasWrapper);
+    }
+    window.addEventListener('resize', () => {
+        fitCanvasWrapper();
+        draw();
+    });
 </script>
 </body>
 </html>
