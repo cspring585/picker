@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#3498db">
     <title>Random Picker</title>
     <link rel="manifest" href="./manifest.json">
@@ -97,12 +97,12 @@
         }
         @media (max-width: 768px) {
             body { padding: 0; align-items: stretch; }
-            .container { border-radius: 0; }
+            .container { border-radius: 0; min-height: 100dvh; }
             .sidebar {
                 position: absolute;
                 width: 100%;
                 min-width: 100%;
-                padding: 1rem;
+                padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
                 left: 0;
                 top: 0;
                 bottom: 0;
@@ -114,16 +114,38 @@
                 transform: translateX(-100%);
                 opacity: 0;
             }
-            .mobile-close-btn {
-                display: block;
+            .mobile-close-btn { display: block; }
+            .wheel-box {
+                min-height: 0;
+                padding: calc(4rem + env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+                overflow-y: auto;
+                overscroll-behavior-y: contain;
             }
-            .wheel-box { padding: 4rem 0.75rem 1rem; }
-            .controls-row { top: 8px; left: 8px; }
+            .wheel-header { margin: 0 0 clamp(0.5rem, 2dvh, 1.25rem); }
+            .wheel-header h1 { font-size: clamp(1.25rem, 5vw, 1.6rem); }
+            .canvas-wrapper {
+                width: min(100%, 500px, 54dvh);
+                max-width: min(100%, 500px, 54dvh);
+                margin: 0 auto;
+            }
+            .controls-row { top: calc(8px + env(safe-area-inset-top)); left: 8px; }
             .toggle-btn, .mobile-close-btn { min-width: 44px; min-height: 44px; }
             .sidebar-footer .backup-row button, .install-btn { min-height: 44px; }
             #spinBtn { width: 72px; height: 72px; }
             #winnerOverlay { width: 100%; padding: 0 12px; box-sizing: border-box; }
             #winnerItem { max-width: 100%; padding: 16px 24px; overflow-wrap: anywhere; }
+            .info { margin: 1rem 0 0; }
+        }
+        @media (max-width: 420px) {
+            .sidebar-header h2 { font-size: 1.25rem; }
+            .directions { line-height: 1.4; }
+            .backup-btn { font-size: 0.8rem; }
+            #winnerItem { font-size: clamp(1.5rem, 8vw, 2rem); }
+        }
+        @media (max-height: 520px) and (max-width: 768px) {
+            .wheel-box { padding-top: calc(3.5rem + env(safe-area-inset-top)); }
+            .wheel-header { margin-bottom: 0.4rem; }
+            .canvas-wrapper { width: min(68vw, 48dvh, 500px); max-width: min(68vw, 48dvh, 500px); }
         }
         .sidebar-header { flex-shrink: 0; }
         .header-title-row {
@@ -361,7 +383,7 @@
 
     <div class="wheel-box">
         <div class="controls-row">
-            <button class="toggle-btn" onclick="toggleSidebar()" onmouseover="resetSidebarTimer()">☰ List</button>
+            <button id="listToggle" class="toggle-btn" onclick="toggleSidebar()" onmouseover="resetSidebarTimer()" aria-controls="sidebar" aria-expanded="true">☰ List</button>
         </div>
         <div class="wheel-header">
             <h1>Random Picker</h1>
@@ -450,6 +472,9 @@
 
     function init() {
         if (isDarkMode) document.body.classList.add('dark-mode');
+        const sidebar = document.getElementById('sidebar');
+        if (window.matchMedia('(max-width: 768px)').matches) sidebar.classList.add('collapsed');
+        document.getElementById('listToggle').setAttribute('aria-expanded', String(!sidebar.classList.contains('collapsed')));
         fitCanvasWrapper();
         render();
         resetSidebarTimer();
@@ -474,6 +499,7 @@
     function toggleSidebar() {
         const sidebar = document.getElementById('sidebar');
         sidebar.classList.toggle('collapsed');
+        document.getElementById('listToggle').setAttribute('aria-expanded', String(!sidebar.classList.contains('collapsed')));
         if (!sidebar.classList.contains('collapsed')) resetSidebarTimer();
         setTimeout(draw, 450);
     }
