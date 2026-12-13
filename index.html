@@ -413,36 +413,11 @@
     }
 
     let savedData = JSON.parse(localStorage.getItem('picker_final_v15')) || [];
-    const pickCountHistoryKey = 'picker_pick_count_history_v1';
-    let pickCountHistory = {};
-    try {
-        const storedPickCountHistory = JSON.parse(localStorage.getItem(pickCountHistoryKey) || '{}');
-        if (storedPickCountHistory && typeof storedPickCountHistory === 'object' && !Array.isArray(storedPickCountHistory)) {
-            pickCountHistory = storedPickCountHistory;
-        }
-    } catch (_) {}
-
-    function getPickCountKey(text) {
-        return String(text).trim().toLocaleLowerCase();
-    }
-
-    function getPickCount(text, fallback = 0) {
-        const key = getPickCountKey(text);
-        const storedCount = Object.prototype.hasOwnProperty.call(pickCountHistory, key)
-            && Number.isInteger(pickCountHistory[key]) && pickCountHistory[key] >= 0
-            ? pickCountHistory[key]
-            : 0;
-        const fallbackCount = Number.isInteger(fallback) && fallback >= 0 ? fallback : 0;
-        const count = Math.max(storedCount, fallbackCount);
-        pickCountHistory[key] = count;
-        return count;
-    }
-
     let masterList = savedData.map(entry => ({
         id: entry.id || generateId(),
         text: entry.text !== undefined ? entry.text : entry.name,
         active: entry.active !== undefined ? entry.active : true,
-        pickCount: getPickCount(entry.text !== undefined ? entry.text : entry.name, entry.pickCount)
+        pickCount: Number.isInteger(entry.pickCount) && entry.pickCount >= 0 ? entry.pickCount : 0
     }));
 
     // Persistent memory of chosen item IDs across page reloads, tab closes, and app restarts
@@ -546,7 +521,7 @@
                     id: generateId(),
                     text: item.trim(),
                     active: true,
-                    pickCount: getPickCount(item.trim())
+                    pickCount: 0
                 });
             }
         });
@@ -610,7 +585,7 @@
                             id: generateId(),
                             text: item.trim(),
                             active: true,
-                            pickCount: getPickCount(item.trim())
+                            pickCount: 0
                         });
                     }
                 });
@@ -673,7 +648,6 @@
             listUI.appendChild(row);
         });
         localStorage.setItem('picker_final_v15', JSON.stringify(masterList));
-        localStorage.setItem(pickCountHistoryKey, JSON.stringify(pickCountHistory));
         savePickedIds();
         draw();
 
@@ -755,12 +729,7 @@
 
         setTimeout(() => {
             pickedIds.add(winnerEntry.id);
-            const winnerCountKey = getPickCountKey(winnerEntry.text);
-            const nextPickCount = getPickCount(winnerEntry.text, winnerEntry.pickCount) + 1;
-            pickCountHistory[winnerCountKey] = nextPickCount;
-            masterList.forEach(entry => {
-                if (getPickCountKey(entry.text) === winnerCountKey) entry.pickCount = nextPickCount;
-            });
+            winnerEntry.pickCount = (winnerEntry.pickCount || 0) + 1;
             winnerItemDiv.innerText = `✨ ${winnerEntry.text} ✨`;
             overlay.classList.add('show');
             btn.disabled = false;
