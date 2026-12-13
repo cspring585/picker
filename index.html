@@ -353,6 +353,47 @@
             margin-top: 20px;
             flex-shrink: 0;
         }
+        .history-panel {
+            width: min(100%, 500px);
+            flex-shrink: 0;
+            margin-top: 1rem;
+            border: 1px solid var(--gray);
+            border-radius: 12px;
+            background: var(--item-bg);
+            color: var(--text-main);
+            overflow: hidden;
+        }
+        .history-panel summary {
+            min-height: 44px;
+            padding: 0.7rem 1rem;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .history-list {
+            list-style: none;
+            margin: 0;
+            padding: 0 0.75rem 0.75rem;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+        .history-entry {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.55rem 0.25rem;
+            border-top: 1px solid var(--sidebar-border);
+        }
+        .history-name { min-width: 0; overflow-wrap: anywhere; }
+        .history-time {
+            flex: 0 0 auto;
+            color: var(--text-light);
+            font-size: 0.75rem;
+            white-space: nowrap;
+        }
     </style>
 </head>
 <body class="light-theme">
@@ -404,6 +445,10 @@
             <div id="winnerItem"></div>
         </div>
         <p class="info" id="poolStatus"></p>
+        <details class="history-panel">
+            <summary id="historySummary">Recent picks (0)</summary>
+            <ol id="winnerHistoryList" class="history-list" aria-label="Recent winners"></ol>
+        </details>
     </div>
 </div>
 
@@ -424,6 +469,21 @@
     const validIds = new Set(masterList.map(entry => entry.id));
     let savedPickedIds = JSON.parse(localStorage.getItem('picker_picked_ids_v15')) || [];
     let pickedIds = new Set(savedPickedIds.filter(id => validIds.has(id)));
+
+    const WINNER_HISTORY_KEY = 'picker_winner_history_v1';
+    const MAX_WINNER_HISTORY = 20;
+    function loadWinnerHistory() {
+        try {
+            const savedHistory = JSON.parse(localStorage.getItem(WINNER_HISTORY_KEY) || '[]');
+            if (Array.isArray(savedHistory)) {
+                return savedHistory
+                    .filter(entry => entry && typeof entry.text === 'string' && Number.isFinite(Date.parse(entry.pickedAt)))
+                    .slice(0, MAX_WINNER_HISTORY);
+            }
+        } catch (_) {}
+        return [];
+    }
+    let winnerHistory = loadWinnerHistory();
 
     function savePickedIds() {
         localStorage.setItem('picker_picked_ids_v15', JSON.stringify(Array.from(pickedIds)));
@@ -485,6 +545,7 @@
         document.getElementById('listToggle').setAttribute('aria-expanded', String(!sidebar.classList.contains('collapsed')));
         fitCanvasWrapper();
         render();
+        renderWinnerHistory();
         resetSidebarTimer();
     }
 
@@ -656,6 +717,35 @@
         document.getElementById('poolStatus').innerText = `Unpicked: ${unpickedCount} | Active Total: ${activeTotal}`;
     }
 
+    function renderWinnerHistory() {
+        const historyList = document.getElementById('winnerHistoryList');
+        if (!historyList) return;
+        historyList.replaceChildren();
+        winnerHistory.forEach(entry => {
+            const row = document.createElement('li');
+            row.className = 'history-entry';
+            const name = document.createElement('span');
+            name.className = 'history-name';
+            name.textContent = entry.text;
+            const time = document.createElement('time');
+            time.className = 'history-time';
+            time.dateTime = entry.pickedAt;
+            time.textContent = new Date(entry.pickedAt).toLocaleString(undefined, {
+                month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
+            });
+            row.append(name, time);
+            historyList.appendChild(row);
+        });
+        document.getElementById('historySummary').textContent = `Recent picks (${winnerHistory.length})`;
+    }
+
+    function addWinnerToHistory(entry) {
+        winnerHistory.unshift({ text: entry.text, pickedAt: new Date().toISOString() });
+        winnerHistory = winnerHistory.slice(0, MAX_WINNER_HISTORY);
+        localStorage.setItem(WINNER_HISTORY_KEY, JSON.stringify(winnerHistory));
+        renderWinnerHistory();
+    }
+
     function draw() {
         const canvas = document.getElementById('wheelCanvas');
         const ctx = canvas.getContext('2d');
@@ -730,6 +820,7 @@
         setTimeout(() => {
             pickedIds.add(winnerEntry.id);
             winnerEntry.pickCount = (winnerEntry.pickCount || 0) + 1;
+            addWinnerToHistory(winnerEntry);
             winnerItemDiv.innerText = `✨ ${winnerEntry.text} ✨`;
             overlay.classList.add('show');
             btn.disabled = false;
