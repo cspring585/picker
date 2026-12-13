@@ -191,6 +191,13 @@
             border-bottom: 1px solid var(--sidebar-border);
         }
         .list-item > span { min-width: 0; overflow-wrap: anywhere; }
+        .pick-count {
+            flex: 0 0 auto;
+            margin: 0 0.25rem;
+            color: var(--text-light);
+            font-size: 0.75rem;
+            white-space: nowrap;
+        }
         .list-item > button { min-width: 44px; min-height: 44px; }
         .list-item input[type="checkbox"] { width: 24px; height: 24px; vertical-align: middle; }
         .sidebar-footer {
@@ -409,7 +416,8 @@
     let masterList = savedData.map(entry => ({
         id: entry.id || generateId(),
         text: entry.text !== undefined ? entry.text : entry.name,
-        active: entry.active !== undefined ? entry.active : true
+        active: entry.active !== undefined ? entry.active : true,
+        pickCount: Number.isInteger(entry.pickCount) && entry.pickCount >= 0 ? entry.pickCount : 0
     }));
 
     // Persistent memory of chosen item IDs across page reloads, tab closes, and app restarts
@@ -512,7 +520,8 @@
                 masterList.push({
                     id: generateId(),
                     text: item.trim(),
-                    active: true
+                    active: true,
+                    pickCount: 0
                 });
             }
         });
@@ -575,7 +584,8 @@
                         masterList.push({
                             id: generateId(),
                             text: item.trim(),
-                            active: true
+                            active: true,
+                            pickCount: 0
                         });
                     }
                 });
@@ -618,6 +628,11 @@
                 details.appendChild(pickedBadge);
             }
 
+            const pickCount = document.createElement('small');
+            pickCount.className = 'pick-count';
+            pickCount.textContent = `${entry.pickCount} picks`;
+            pickCount.setAttribute('aria-label', `Picked ${entry.pickCount} times`);
+
             const removeButton = document.createElement('button');
             removeButton.type = 'button';
             removeButton.style.border = 'none';
@@ -629,7 +644,7 @@
             removeButton.setAttribute('aria-label', 'Remove item');
             removeButton.onclick = () => remove(i);
 
-            row.append(details, removeButton);
+            row.append(details, pickCount, removeButton);
             listUI.appendChild(row);
         });
         localStorage.setItem('picker_final_v15', JSON.stringify(masterList));
@@ -714,6 +729,7 @@
 
         setTimeout(() => {
             pickedIds.add(winnerEntry.id);
+            winnerEntry.pickCount = (winnerEntry.pickCount || 0) + 1;
             winnerItemDiv.innerText = `✨ ${winnerEntry.text} ✨`;
             overlay.classList.add('show');
             btn.disabled = false;
